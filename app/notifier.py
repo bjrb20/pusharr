@@ -26,7 +26,7 @@ Lidarr (Connect -> Webhook, On Release Import) POSTs to /lidarr: a new album is 
   python app/notifier.py approve <seerr issue id>   # same as tapping Approve
   python app/notifier.py email-sync [--dry]      # Wizarr -> Seerr contact sync now (see contacts.py)
 """
-import base64, datetime as dt, hmac, json, os, re, sys, threading, time, urllib.parse, urllib.request
+import base64, datetime as dt, hmac, json, os, re, sys, threading, time, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import approvals
@@ -164,8 +164,18 @@ def decide(tvdb, tmdb, new_keys, now=None):
              'item_id': series['Id'] if series else None}
         eps = []
         if series:
-            eps = [e for e in jf(f'/Shows/{series["Id"]}/Episodes?userId={u["jellyfinUserId"]}&Fields=UserData'
-                                 f'&enableImages=false')['Items'] if ep_key(e)[0] > 0]
+            try:
+                eps = [e for e in jf(f'/Shows/{series["Id"]}/Episodes?userId={u["jellyfinUserId"]}&Fields=UserData'
+                                     f'&enableImages=false')['Items'] if ep_key(e)[0] > 0]
+            except Exception as e:      # one person's lookup failing mustn't stop everyone else's alert
+                if isinstance(e, urllib.error.HTTPError) and e.code in (403, 404):  # their account can't open it
+                    d['skip'] = "can't see this series in Jellyfin"
+                    log('skip', uname, '-', name, '-', d['skip'])
+                else:
+                    d['skip'] = f'error looking up their episodes: {e!r}'[:200]
+                    log('ERROR', uname, name, d['skip'])
+                out.append(d)
+                continue
         played = {ep_key(e) for e in eps if e.get('UserData', {}).get('Played')}
         unplayed_new = sorted(k for k in new_keys if k not in played)
         if not unplayed_new:

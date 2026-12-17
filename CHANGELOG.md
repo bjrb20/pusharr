@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.1 (2026-12-17)
+
+- **One person's Jellyfin account no longer stops everyone's episode alerts.** If someone's account
+  can't see a series (its library isn't shared with them, so Jellyfin answers 404), they're skipped with
+  "can't see this series in Jellyfin" and everyone else is still told. Before, the whole batch failed
+  and nobody got the alert. Any other error looking up one person's episodes (a server error, a
+  timeout) also skips just that person, and is logged.
+
 ## 1.7.0 (2026-11-08)
 
 - **Download removed** (notification type `cleanup`, admins by default): Cleanuparr's ntfy provider can

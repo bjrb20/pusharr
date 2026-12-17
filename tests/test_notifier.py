@@ -25,6 +25,7 @@ sys.path.insert(0, 'app')
 
 import config, core, notifier, issues, approvals, server  # noqa: E402
 notifier.real_find_series, notifier.real_find_movie = notifier.find_series, notifier.find_movie   # before the tests replace them
+notifier.real_decide = notifier.decide
 assert config.load() == []
 
 ok_count = 0
@@ -246,6 +247,49 @@ notifier.jf = lambda path: {'Items': CAT}
 check(notifier.real_find_series(429920, 208921, '/data/video/TV show/Rivals (2024)/')['Id'] == 'r' * 32
       and notifier.real_find_series(429920, 208921) is None, 'unidentified show found by its folder (Sonarr and Jellyfin share paths)')
 check(notifier.real_find_movie(5, '/data/video/movie/Film (2026)/Film.mkv')['Id'] == 'v' * 32, 'unidentified film found by its file')
+notifier.jf = real_jf
+
+# ---------- one person's Jellyfin lookup failing doesn't stop the others' alerts ----------
+saved = (notifier.decide, notifier.seerr_users, notifier.find_series, notifier.seerr_pages, notifier.seerr_requests,
+         core.notify)
+USERS = [{'id': i + 1, 'displayName': n, 'jellyfinUserId': c * 32} for i, (n, c) in
+         enumerate((('Alex', 'a'), ('Sam', 'c'), ('Kim', 'd'), ('Lee', 'f')))]
+FAIL = {}       # jellyfin user id -> what their episode lookup raises
+
+
+def fake_jf(path):
+    uid = path.split('userId=')[1].split('&')[0]
+    if uid in FAIL:
+        raise FAIL[uid]
+    return {'Items': [{'Id': 'p' * 32, 'ParentIndexNumber': 1, 'IndexNumber': 1, 'UserData': {'Played': True}},
+                      {'Id': 'q' * 32, 'ParentIndexNumber': 1, 'IndexNumber': 2, 'UserData': {}}]}
+
+
+def http_err(code):
+    return urllib.error.HTTPError('http://jf/Shows', code, 'Not Found' if code == 404 else 'Server Error', {}, None)
+
+
+notifier.decide, notifier.jf, notifier.seerr_users = notifier.real_decide, fake_jf, lambda: USERS
+notifier.find_series = lambda tvdb, tmdb, path=None: {'Id': 's' * 32, 'Name': 'Lighthouse'}
+notifier.seerr_pages = notifier.seerr_requests = lambda *a: []
+pushed = []
+core.notify = lambda msg: pushed.append(msg['users'][0]) or {'x': {'devices': 1, 'delivered': 1}}
+FAIL.update({'c' * 32: http_err(404), 'd' * 32: http_err(500), 'f' * 32: TimeoutError('timed out')})
+name, rep = notifier.process(777001, None, 'Lighthouse', {(1, 2)})
+by = {r['user']: r for r in rep}
+check(pushed == ['a' * 32] and by['Alex'].get('sent'), 'a lookup failing for some people still alerts the others')
+check(by['Sam']['skip'] == "can't see this series in Jellyfin" and not by['Sam'].get('sent'),
+      "someone whose Jellyfin can't see the series (404) is skipped, with that reason")
+check(by['Kim']['skip'].startswith('error looking up their episodes') and '500' in by['Kim']['skip']
+      and by['Lee']['skip'].startswith('error looking up their episodes'),
+      'a server error or timeout for one person skips just them, with the error as the reason')
+pushed.clear()
+FAIL.update({'a' * 32: http_err(404)})
+name, rep = notifier.process(777002, None, 'Lighthouse', {(1, 2)})
+check(name == 'Lighthouse' and not pushed and len(rep) == 4 and all(r['skip'] for r in rep),
+      'nobody can see it: no alerts and no exception')
+(notifier.decide, notifier.seerr_users, notifier.find_series, notifier.seerr_pages, notifier.seerr_requests,
+ core.notify) = saved
 notifier.jf = real_jf
 
 # ---------- holding alerts until Jellyfin has the content ----------
