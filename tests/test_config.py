@@ -92,6 +92,8 @@ cases = [
     ({'notifications': {'digest_hour': 24}}, 'notifications.digest_hour: 0 to 23'),
     ({'approvals': {'approvers': 'everyone'}}, "approvals.approvers: 'admins' or a list of Jellyfin usernames"),
     ({'approvals': {'picker': {'dub_tags': ['(unclosed']}}}, "approvals.picker.dub_tags: '(unclosed' is not a valid pattern"),
+    ({'approvals': {'picker': {'audio_description_tags': ['(unclosed']}}},
+     "approvals.picker.audio_description_tags: '(unclosed' is not a valid pattern"),
     ({'approvals': {'picker': {'languages': []}}}, 'approvals.picker.languages: at least one language'),
     ({'messages': {'nope': 'x'}}, 'messages.nope: unknown message'),
     ({'messages': {'test': 'just text'}}, 'messages.test: should be title + body'),

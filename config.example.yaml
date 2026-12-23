@@ -60,3 +60,6 @@ notifications:
 
 approvals:
   approvers: admins                             # Jellyfin administrators, or a list of usernames: [alex, sam]
+  # picker:                                     # release-name patterns the replacement picker rejects (whole words)
+  #   audio_description_tags: ['audio[ ._-]?descri(?:ption|bed)', 'descri(?:bed|ptive)[ ._-]?video',
+  #                            'descriptive[ ._-]?audio', '(?<=.)ad', 'dvs']   # also dub_tags, hardsub_tags, camera_tags

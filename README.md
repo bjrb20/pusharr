@@ -70,7 +70,7 @@ need a restart.
 | `notifications` | Per type (`episodes`, `requests`, `issues`, `announcements`, `movies`, `shows`, `anime`, `approvals`, `auto_approved`): `enabled` (offered at all) and `default` (on for new people). `digest_hour`, `timezone`, batching thresholds. Follow rules: `recent_watch_days`, `caught_up`, `watchlist`, `requested`. |
 | `libraries` | "New in <library>" alerts come from your Jellyfin libraries. Per library (by name or id): `show` (default: yes, except home videos, music, collections, photos, books), `label`, `emoji`, `default` (on for new people), `order` and `who` (`admins`, `approvers`, `everyone` or a list of usernames). People only see, and only get alerts about, libraries they can open in Jellyfin (and that `who` lets them have). |
 | `integrations` | `seerr` (Seerr, Jellyseerr or Overseerr), `sonarr`, `radarr`, `lidarr` (new albums; webhook only, no API key), `bazarr` (subtitle problem reports, with a language), `wizarr` (optional Wizarr → Seerr user sync), `cleanuparr` (removed downloads; webhook only, no API key). Each has `enabled` and a URL; the API keys go in the env file. |
-| `approvals` | `approvers`: `admins` (Jellyfin administrators) or a list of usernames. Token and expiry times. The replacement picker's rules: wanted audio languages, whether the original language is accepted, and patterns that reject dubs, hard-coded subtitles and camera copies, plus minimum sizes. |
+| `approvals` | `approvers`: `admins` (Jellyfin administrators) or a list of usernames. Token and expiry times. The replacement picker's rules: wanted audio languages, whether the original language is accepted, and patterns that reject dubs, hard-coded subtitles, camera copies (`dub_tags`, `hardsub_tags`, `camera_tags`) and audio-description releases (`audio_description_tags`), plus minimum sizes. |
 | `server`, `session` | Ports, how long people stay signed in, and the session cookie name. |
 
 **Secrets** (env only): `JELLYFIN_API_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `INTERNAL_TOKEN`
@@ -190,7 +190,7 @@ point `branding.icon_dir` at it.
     1. The release that produced the current file is blocklisted (the file itself is kept).
     2. Radarr/Sonarr's interactive search runs, and only acceptable releases count: the quality
        profile and custom formats, wanted audio languages, and no dubs, camera copies, hard-coded
-       subtitles or samples.
+       subtitles, audio-description releases or samples.
     3. The best one is grabbed, in Radarr/Sonarr's own preference order. The real torrent name is
        checked again in the queue.
     4. Radarr/Sonarr import it over the old file (with a Manual Import if the import is blocked as

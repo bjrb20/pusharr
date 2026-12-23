@@ -220,6 +220,15 @@ for t, q in (('Film 2026 1080p HDTS DD2 0 H 264-LMNTRY', 'WEBDL-1080p'), ('Film.
     check(A(rel(t, q=q))[1].startswith('camera copy'), f'camera copy rejected: {t} ({q})')
 check(A(rel('Film.2026.1080p.WEB.Sample'))[1] == 'sample' and A(rel('Film.2026.1080p.WEB', size=50e6))[1] == 'too small (sample?)',
       'samples rejected')
+for t in ('Show.S01E01.with.Audio.Description.1080p.WEB-DL', 'Show S01E01 with Audio Description 1080p',
+          'Film.2026.Audio-Described.1080p.WEB', 'Film.2026.1080p.AUDIO.DESCRIPTION', 'Film.2026.1080p.WEB.Described.Video',
+          'Film.2026.1080p.Descriptive.Audio.AAC', 'Film 2026 Descriptive Video 1080p', 'Show.S01E01.AD.1080p.WEB',
+          'Show.S01E01.1080p.WEB.ad.x264', 'Show_S01E01_AD_1080p', 'Show - S01E01 - AD - 1080p', 'Show.S01E01.AD-ENG.1080p',
+          'Film.2026.1080p.WEB.DVS.H264'):
+    check(A(rel(t))[1].startswith('audio description ('), f'audio description rejected: {t}')
+for t in ('Show.S01E01.Add.Ons.1080p.WEB', 'Film.2026.Bad.Times.1080p', 'Film.ADHD.2026.1080p.WEB', 'Film.2026.1080p.WEB-DL-ADRIP',
+          'Ad.Astra.2019.1080p.BluRay.x264', 'Show.S01E01.Headache.1080p', 'Film.2026.1080p.DVSD.WEB', 'Film.2026.Audio.1080p.WEB'):
+    check(A(rel(t)) == (True, None), f'not mistaken for audio description: {t}')
 check(A(rel('Film.2026.1080p.WEB.HC.x264'))[1] == 'hard-coded subtitles' and A(rel('Film 2026 1080p ESub'))[1] == 'hard-coded subtitles',
       'hard-coded subtitles rejected')
 check(A(rel('Film.2026.2160p.WEB', rej=['WEBDL-2160p is not wanted in profile']))[1] == 'WEBDL-2160p is not wanted in profile',
@@ -238,6 +247,12 @@ check([r['title'] for r in sorted(cands, key=lambda r: issues.rank_key(r, 'Engli
 check(issues.check_queue_item({}, {'title': 'Spider-man.brand.new.day.2026.1080p-dual-lat-cinecalidad.my.mp4',
                                    'quality': {'quality': {'name': 'HDTV-1080p'}}}) == 'foreign dub (dual-lat)',
       'a grab whose real torrent name is bad gets caught in the queue')
+check(issues.check_queue_item({}, {'title': 'Show.S01E01.with.Audio.Description.1080p.WEB-DL.mkv',
+                                   'quality': {'quality': {'name': 'WEBDL-1080p'}}}) == 'audio description (Audio.Description)'
+      and issues.check_queue_item({}, {'title': 'Show.S01E01.AD.1080p.WEB', 'quality': {'quality': {'name': 'WEBDL-1080p'}}})
+      == 'audio description (AD)'
+      and issues.check_queue_item({}, {'title': 'Show.S01E01.1080p.WEB', 'quality': {'quality': {'name': 'WEBDL-1080p'}}}) is None,
+      'an audio-description grab gets caught in the queue by its real name')
 
 # ---------- finding items Jellyfin hasn't identified yet (by folder) ----------
 real_jf = notifier.jf
@@ -466,6 +481,9 @@ config.current()['approvals']['picker']['allow_original_language'] = True
 config.current()['approvals']['picker']['dub_tags'] = ['zzdub']
 check(A(rel('Film.2026.1080p.WEB.LATINO')) == (True, None) and A(rel('Film.2026.1080p.WEB.ZZDUB'))[1] == 'foreign dub (ZZDUB)',
       'rejected tags are configurable')
+config.current()['approvals']['picker']['audio_description_tags'] = ['zzad']
+check(A(rel('Show.S01E01.AD.1080p.WEB')) == (True, None) and A(rel('Show.S01E01.ZZAD.1080p'))[1] == 'audio description (ZZAD)',
+      'audio-description tags are configurable')
 config.load()
 
 # ---------- no Home Assistant left ----------

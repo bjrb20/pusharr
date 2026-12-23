@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.2 (2026-12-23)
+
+- **Replacements are never audio-description releases.** When an episode or film is reported and
+  replaced, the picker now also rejects releases whose name marks them as audio description (a narrated
+  track for blind and partially sighted viewers): "Audio Description", "Audio-Described", "Described
+  Video", "Descriptive Audio/Video", and the tags AD and DVS as separate words (so "Add", "Bad", "ADHD"
+  or a title like "Ad Astra" don't count). The real torrent name is checked again in the queue, as for
+  dubs and camera copies. The patterns are `approvals.picker.audio_description_tags`; existing configs
+  need no change.
+
 ## 1.7.1 (2026-12-17)
 
 - **One person's Jellyfin account no longer stops everyone's episode alerts.** If someone's account
