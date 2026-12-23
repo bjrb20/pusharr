@@ -15,8 +15,8 @@ Replacement (Radarr film, Sonarr episode or a whole season):
      failed): the release is blocklisted and the file is left alone.
   2. Interactive search, then grab the best acceptable release (approvals.picker: Radarr/Sonarr's own
      rejections count except "a file exists"; wanted audio languages only; no dubs, camera copies,
-     hard-coded subtitles or samples), in Radarr/Sonarr's own preference order, then seeders. The
-     real torrent name is checked again once it's in the queue.
+     hard-coded subtitles, audio description or samples), in Radarr/Sonarr's own preference order,
+     then seeders. The real torrent name is checked again once it's in the queue.
   3. Watch the queue. Radarr/Sonarr import a same-or-better-quality copy over the old file by
      themselves. If the import is blocked as "not an upgrade", run a Manual Import of just that
      download for just that film/episode, which replaces the old file.
@@ -387,7 +387,8 @@ def _tags(tags):
 
 def tags(kind):
     """Compiled pattern for approvals.picker.<kind>: dub_tags (foreign dubs), other_language_tags (fine
-    only with a wanted language too), language_tags (a wanted language), hardsub_tags, camera_tags."""
+    only with a wanted language too), language_tags (a wanted language), hardsub_tags, camera_tags,
+    audio_description_tags."""
     return _tags(tuple(str(t) for t in config.get(f'approvals.picker.{kind}')))
 
 
@@ -411,6 +412,8 @@ def bad_name(name, langs=(), orig_lang=None):
         return 'hard-coded subtitles'
     if tags('camera_tags').search(n):
         return f"camera copy ({tags('camera_tags').search(n).group(1)})"
+    if tags('audio_description_tags').search(n):
+        return f"audio description ({tags('audio_description_tags').search(n).group(1)})"
     other = tags('other_language_tags').search(n)
     if other and not (tags('language_tags').search(n) or set(langs) & wanted_languages(orig_lang)):
         return f'no wanted audio language ({other.group(1)})'

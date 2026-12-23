@@ -147,6 +147,10 @@ DEFAULTS = {
             'hardsub_tags': ['hc', 'hardsub', 'hardcoded', 'esub', 'korsub', 'hcsub'],
             'camera_tags': ['cam', 'camrip', 'hdcam', 'ts', 'hdts', 'telesync', 'tc', 'hdtc', 'telecine', 'pdvd', 'predvd',
                             'scr', 'screener', 'dvdscr', 'bdscr', 'workprint', 'r5'],
+            # audio description (a narrated track for blind and partially sighted viewers). AD only after the
+            # first word, so a title such as "Ad Astra" still counts.
+            'audio_description_tags': ['audio[ ._-]?descri(?:ption|bed)', 'descri(?:bed|ptive)[ ._-]?video',
+                                       'descriptive[ ._-]?audio', '(?<=.)ad', 'dvs'],
             'min_size_mb': {'movie': 700, 'episode': 100},
         },
     },
@@ -512,7 +516,8 @@ def validate(conf):
     if not (a['approvers'] == 'admins' or (isinstance(a['approvers'], list)
                                            and all(isinstance(x, str) and x for x in a['approvers']))):
         problems.append("approvals.approvers: 'admins' or a list of Jellyfin usernames")
-    for k in ('dub_tags', 'language_tags', 'other_language_tags', 'hardsub_tags', 'camera_tags'):
+    for k in ('dub_tags', 'language_tags', 'other_language_tags', 'hardsub_tags', 'camera_tags',
+              'audio_description_tags'):
         for tag in a['picker'][k]:
             try:
                 re.compile(str(tag))
